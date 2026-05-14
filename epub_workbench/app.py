@@ -11,6 +11,7 @@ from PIL import Image
 
 from .config import default_settings, load_web_config, yaml_from_settings
 from .illustrations import crop_and_save, delete_item, load_items, page_images, page_number, rect_bbox
+from .index_generator import generate_and_save_index
 from .paths import crop_dir, metadata_path, page_dir, uploaded_index_path, uploaded_pdf_path, web_config_path
 from .pipeline import command_args, run_step
 from .streamlit_compat import patch_drawable_canvas_streamlit_image_api
@@ -38,16 +39,40 @@ def render_setup_tab(st: Any, work_dir: Path) -> None:
         if pdf_path.exists():
             st.write(f"現在のPDF: `{pdf_path}`")
 
+        st.subheader("目次 / index.md")
+        st.caption("章・節タイトルと印刷ページ番号を書いたMarkdownです。章分け、目次リンク、section推定に使います。")
+
+        index_gen_model = "gemini-3-flash-preview"
+
+        if st.button("PDFから目次を自動生成", type="primary", disabled=not pdf_path.exists()):
+            if not pdf_path.exists():
+                st.error("先にPDFをアップロードしてください。")
+            elif not os.environ.get("GEMINI_API_KEY") and not os.environ.get("GOOGLE_API_KEY"):
+                st.error("Gemini API key が設定されていません。OCRタブで入力するか、環境変数 GEMINI_API_KEY を設定してください。")
+            else:
+                progress_placeholder = st.empty()
+                try:
+                    def _cb(msg: str) -> None:
+                        progress_placeholder.info(msg)
+
+                    generate_and_save_index(pdf_path, index_path, model=index_gen_model, progress_callback=_cb)
+                    progress_placeholder.success(f"目次を生成・保存しました: {index_path}")
+                    st.rerun()
+                except Exception as exc:
+                    progress_placeholder.error(f"目次生成に失敗しました: {exc}")
+
         index_upload = st.file_uploader(
-            "目次Markdown / index.md",
+            "または手動でアップロード",
             type=["md", "txt"],
-            help="章・節タイトルと印刷ページ番号を書いたMarkdownです。章分け、目次リンク、section推定に使います。",
+            help="自動生成の代わりに手動でindex.mdをアップロードする場合はこちらを使います。",
         )
         if index_upload is not None:
             index_path.write_text(index_upload.getvalue().decode("utf-8"), encoding="utf-8")
             st.success(f"保存しました: {index_path}")
         if index_path.exists():
             st.write(f"現在の目次: `{index_path}`")
+            with st.expander("目次の内容を確認", expanded=False):
+                st.code(index_path.read_text(encoding="utf-8"), language="markdown")
 
     with right:
         st.subheader("書誌情報")
@@ -145,13 +170,6 @@ def render_ocr_tab(st: Any, work_dir: Path) -> None:
     if not pdf_path.exists() or not config_path.exists():
         st.warning("先にPDFをアップロードし、設定を保存してください。")
         return
-    api_key = st.text_input(
-        "Gemini API key",
-        type="password",
-        help="submit/poll でGemini APIに接続するために使います。環境変数 GEMINI_API_KEY として一時設定します。",
-    )
-    if api_key:
-        os.environ["GEMINI_API_KEY"] = api_key
     render_workers = st.slider("render workers", 1, 16, 8, help="PDFページ画像化とinline JSONL作成の並列数です。")
     upload_workers = st.slider("upload workers", 1, 16, 6, help="batch_input_mode=files のとき、Gemini Files APIへアップロードする並列数です。")
     args = command_args(pdf_path, work_dir, config_path, Path("book.epub"), render_workers, upload_workers)
@@ -293,6 +311,13 @@ def main() -> None:
     st.set_page_config(page_title="PDF to EPUB", layout="wide")
     st.title("PDF to EPUB")
     work_dir = Path(st.sidebar.text_input("work-dir", value=str(args.work_dir), help="作業ファイル、ページ画像、Batch結果、手動切り抜き、Web設定を置くディレクトリです。"))
+    api_key = st.sidebar.text_input(
+        "Gemini API key",
+        type="password",
+        help="Gemini APIに接続するために使います。環境変数 GEMINI_API_KEY として一時設定します。",
+    )
+    if api_key:
+        os.environ["GEMINI_API_KEY"] = api_key
     if st.sidebar.button("book-config.example.yaml をコピー"):
         source = Path("book-config.example.yaml")
         if source.exists():

@@ -1,0 +1,35 @@
+metadata:
+  title: "誰のためのデザイン? : 認知科学者のデザイン原論"
+  subtitle: 認知科学者のデザイン原論
+  edition: 増補・改訂版
+  creator: D.A.ノーマン
+  contributors:
+    - 岡本明
+    - 安村通晃
+    - 伊賀聡一郎
+    - 野島久雄
+  publisher: 新曜社
+  date: 2015-04
+  isbn: "9784788514348"
+  source_title: The Design of Everyday Things
+  language: ja
+
+index:
+  path: index.md
+  printed_page_offset: 28
+
+ocr:
+  model: gemini-3-flash-preview
+  dpi: 220
+  batch_input_mode: inline
+  # prompt を省略すると convert_pdf_to_epub_non_oriented.py の復元プロンプトを使います。
+  # prompt: |
+  #   You are extracting a scanned Japanese book page for EPUB conversion.
+
+epub:
+  writing_mode: vertical-rl
+  page_progression_direction: rtl
+  text_orientation: mixed
+  font_family: serif
+  cover_page: 1
+  build_dir: _epub_build

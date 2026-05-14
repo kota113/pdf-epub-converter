@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import convert_pdf_to_epub_non_oriented as base
+from epub_workbench.index_generator import generate_and_save_index
 
 
 def parse_scalar(value: str) -> Any:
@@ -466,7 +467,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="General scanned PDF to EPUB converter using Gemini Batch API."
     )
-    parser.add_argument("command", choices=("prepare", "submit", "poll", "build", "run"))
+    parser.add_argument("command", choices=("prepare", "submit", "poll", "build", "run", "generate-index"))
     parser.add_argument("pdf", type=Path)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("-o", "--output", type=Path, default=Path("book.epub"))
@@ -482,6 +483,10 @@ def main() -> None:
     parser.add_argument("--crop-workers", type=int, default=min(8, os.cpu_count() or 4))
     parser.add_argument("--batch-input-mode", choices=("inline", "files"), default=None)
     parser.add_argument("--poll-interval", type=int, default=300)
+    parser.add_argument("--index-model", default="gemini-3-flash-preview",
+                        help="generate-index コマンドで使う Gemini モデル名。")
+    parser.add_argument("--index-output", type=Path, default=None,
+                        help="generate-index の出力先。省略時は --work-dir/index.md。")
     args = parser.parse_args()
 
     config = load_yaml(args.config)
@@ -507,6 +512,12 @@ def main() -> None:
                 break
             time.sleep(args.poll_interval)
         build_epub(args, config)
+    elif args.command == "generate-index":
+        index_output = args.index_output or (args.work_dir / "index.md")
+        def _print_progress(msg: str) -> None:
+            print(msg)
+        generate_and_save_index(args.pdf, index_output, model=args.index_model, progress_callback=_print_progress)
+        print(f"index.md を保存しました: {index_output}")
 
 
 if __name__ == "__main__":
