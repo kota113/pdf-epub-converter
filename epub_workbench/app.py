@@ -132,7 +132,6 @@ def render_setup_tab(st: Any, work_dir: Path) -> None:
                     "page_progression_direction": page_progression_direction,
                     "text_orientation": text_orientation,
                     "font_family": font_family,
-                    "pages_per_chapter": 12,
                     "cover_page": cover_page,
                     "build_dir": "_epub_build",
                 }

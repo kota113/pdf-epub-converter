@@ -50,7 +50,6 @@ def yaml_from_settings(settings: dict[str, Any]) -> str:
             f"  page_progression_direction: {quote_yaml(settings.get('page_progression_direction') or 'rtl')}",
             f"  text_orientation: {quote_yaml(settings.get('text_orientation') or 'mixed')}",
             f"  font_family: {quote_yaml(settings.get('font_family') or 'serif')}",
-            f"  pages_per_chapter: {int(settings.get('pages_per_chapter') or 12)}",
             f"  cover_page: {int(settings.get('cover_page') or 1)}",
             f"  build_dir: {quote_yaml(settings.get('build_dir') or '_epub_build')}",
             "",
@@ -85,7 +84,6 @@ def default_settings(config: dict[str, Any] | None = None) -> dict[str, Any]:
         "page_progression_direction": general.cfg_get(config, "epub.page_progression_direction", "rtl"),
         "text_orientation": general.cfg_get(config, "epub.text_orientation", "mixed"),
         "font_family": general.cfg_get(config, "epub.font_family", "serif"),
-        "pages_per_chapter": int(general.cfg_get(config, "epub.pages_per_chapter", 12) or 12),
         "cover_page": int(general.cfg_get(config, "epub.cover_page", 1) or 1),
         "build_dir": general.cfg_get(config, "epub.build_dir", "_epub_build"),
     }

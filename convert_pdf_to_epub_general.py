@@ -409,11 +409,6 @@ def apply_config(args: argparse.Namespace, config: dict[str, Any]) -> None:
         if args.printed_page_offset is not None
         else int(cfg_get(config, "index.printed_page_offset", 0) or 0)
     )
-    args.pages_per_chapter = (
-        args.pages_per_chapter
-        if args.pages_per_chapter is not None
-        else int(cfg_get(config, "epub.pages_per_chapter", 12) or 12)
-    )
     args.dpi = args.dpi if args.dpi is not None else int(cfg_get(config, "ocr.dpi", 220) or 220)
     args.batch_input_mode = args.batch_input_mode or str(
         cfg_get(config, "ocr.batch_input_mode", "inline")
@@ -441,18 +436,10 @@ def build_epub(args: argparse.Namespace, config: dict[str, Any]) -> None:
     )
     chapters = base.chapters_from_index(index_entries, pages, page_images)
     if not chapters:
-        chapters = []
-        for start in range(0, len(pages), args.pages_per_chapter):
-            page_slice = pages[start : start + args.pages_per_chapter]
-            image_slice = [
-                img
-                for page_imgs in page_images[start : start + args.pages_per_chapter]
-                for img in page_imgs
-            ]
-            heading = base.chapter_heading(
-                page_slice[0], f"Pages {start + 1}-{start + len(page_slice)}"
-            )
-            chapters.append((heading, page_slice, image_slice))
+        raise SystemExit(
+            "Could not resolve chapters from the index. "
+            "Provide a valid index.path and index.printed_page_offset before building."
+        )
     write_epub(
         Path(str(cfg_get(config, "epub.build_dir", "_epub_build"))),
         args.output,
@@ -488,7 +475,6 @@ def main() -> None:
     parser.add_argument("--author", default=None)
     parser.add_argument("--index", type=Path, default=None)
     parser.add_argument("--printed-page-offset", type=int, default=None)
-    parser.add_argument("--pages-per-chapter", type=int, default=None)
     parser.add_argument("--model", default=None)
     parser.add_argument("--dpi", type=int, default=None)
     parser.add_argument("--render-workers", type=int, default=min(8, os.cpu_count() or 4))

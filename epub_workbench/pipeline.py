@@ -27,7 +27,6 @@ def command_args(
         author=None,
         index=None,
         printed_page_offset=None,
-        pages_per_chapter=None,
         model=None,
         dpi=None,
         render_workers=render_workers,
